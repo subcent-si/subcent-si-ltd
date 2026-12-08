@@ -1,0 +1,36 @@
+name: Feature
+description: Request a new feature or internal service capability
+title: "feat: "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What should be added and why?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable behavior that must be verified.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Required tests
+      description: Identify unit, integration, concurrency, or failure-mode tests.
+    validations:
+      required: true
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: Guardrail confirmation
+      options:
+        - label: This change preserves the zero-runtime-dependency requirement.
+        - label: This change preserves fail-closed behavior.
