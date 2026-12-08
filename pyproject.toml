@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "subcent-si-ltd"
+version = "0.1.0"
+description = "Subcent SI Ltd. internal services package."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["subcent", "internal"]
+
+[project.optional-dependencies]
+# Runtime `dependencies` MUST stay empty by default; dev tooling lives here only.
+dev = [
+    "ruff>=0.6",
+    "mypy>=1.8,<2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/subcent_si_ltd"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src", "tests"]
+strict = true
+warn_unreachable = true
