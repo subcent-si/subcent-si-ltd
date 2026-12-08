@@ -1,0 +1,35 @@
+name: Bug
+description: Report a reproducible defect
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include the smallest reproducible steps or code.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, OS, package version, and relevant configuration.
+  - type: checkboxes
+    id: regression
+    attributes:
+      label: Regression requirement
+      options:
+        - label: A focused regression test will be added or updated.
