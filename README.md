@@ -2,6 +2,35 @@
 
 Subcent SI Ltd. internal services package.
 
+The core of the package is the **autonomy kernel** (`subcent_si_ltd.kernel`): a
+standard-library-only orchestration engine that runs agent work through a PDCA loop
+under explicit governance. It performs no I/O beyond SQLite and never talks to a
+model — real work happens behind `ExecutorPort`, injected by the deployment.
+
+## Package layout
+
+```text
+src/subcent_si_ltd/
+├── config.py          # fail-closed, environment-backed configuration
+└── kernel/
+    ├── envelope.py    # vocabulary: TaskEnvelope, TaskState, RiskTier, Outcome
+    ├── clock.py       # deterministic time (FakeClock makes cycles replayable)
+    ├── dag.py         # task graph validation and ready-set computation
+    ├── store.py       # append-only, hash-chained SQLite state
+    ├── policy.py      # governance: the only place that says "may run"
+    ├── knowledge.py   # lessons induced from recorded failures
+    ├── engine.py      # the PDCA orchestration loop
+    ├── objectives.py  # objective → initiative → task declaration layer
+    ├── metrics.py     # company metrics derived from the ledger
+    └── ports.py       # ExecutorPort: the seam to anything that does real work
+```
+
+Each layer depends only on the layers below it, and every ambiguity resolves to the
+most restrictive interpretation (fail-closed). See
+[docs/architecture.md](docs/architecture.md) for the full architecture: module
+layering, the task lifecycle state machine, the PDCA cycle, the governance model,
+and configuration.
+
 ## AI-Driven Development Guardrails
 
 This repository enforces a fail-closed, CI-gated workflow for autonomous agents:
