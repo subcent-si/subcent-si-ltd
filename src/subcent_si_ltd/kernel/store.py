@@ -17,7 +17,7 @@ import hashlib
 import json
 import sqlite3
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -720,3 +720,116 @@ def count_rows(store: "KernelStore", table: str, where: str = "", params: Iterab
     row = store._conn.execute(sql, tuple(params)).fetchone()
     assert row is not None
     return int(row[0])
+
+
+def _json_dumps(value: object) -> str:
+    """Serialize a value for the JSON columns with the store's canonical encoding."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+
+
+def _json_loads(raw: str) -> object:
+    """Parse a JSON column value; callers treat the result as untrusted structure."""
+    return json.loads(raw)
+
+
+def _row_to_dict(row: sqlite3.Row) -> dict[str, object]:
+    """Convert a sqlite3.Row to a plain dict (JSON columns stay as raw strings)."""
+    return {key: row[key] for key in row.keys()}
+
+
+def _insert_row(
+    conn: sqlite3.Connection,
+    table: str,
+    values: dict[str, object],
+    *,
+    on_conflict: str = "",
+) -> None:
+    """Insert one row into an allowlisted table with parameter-bound values.
+
+    The table name is allowlisted (never interpolated from user input) so the f-string
+    stays injection-safe; every value is bound as a parameter. ``on_conflict`` is a
+    fixed SQL fragment such as ``"DO NOTHING"`` or ``"DO UPDATE SET ..."``.
+    """
+    allowed = {
+        "tasks",
+        "ledger",
+        "knowledge_stats",
+        "signature_stats",
+        "lessons",
+        "approvals",
+        "vetoes",
+        "audit_log",
+    }
+    if table not in allowed:
+        raise ValueError(f"unknown table {table!r}")
+    columns = list(values)
+    placeholders = ", ".join("?" for _ in columns)
+    sql = f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})"
+    if on_conflict:
+        sql += f" ON CONFLICT {on_conflict}"
+    conn.execute(sql, tuple(values[column] for column in columns))
+
+
+def _update_row(
+    conn: sqlite3.Connection,
+    table: str,
+    row_id: int,
+    values: dict[str, object],
+) -> None:
+    """Update one row by primary key in an allowlisted table (parameter-bound)."""
+    allowed = {
+        "tasks",
+        "ledger",
+        "knowledge_stats",
+        "signature_stats",
+        "lessons",
+        "approvals",
+        "vetoes",
+        "audit_log",
+    }
+    if table not in allowed:
+        raise ValueError(f"unknown table {table!r}")
+    if not values:
+        return
+    assignments = ", ".join(f"{column} = ?" for column in values)
+    sql = f"UPDATE {table} SET {assignments} WHERE id = ?"
+    conn.execute(sql, tuple(values.values()) + (row_id,))
+
+
+def _fetch_all(
+    conn: sqlite3.Connection,
+    table: str,
+    where: str = "",
+    params: Sequence[object] = (),
+    order_by: str = "",
+) -> list[dict[str, object]]:
+    """Fetch rows from an allowlisted table as plain dicts (parameter-bound)."""
+    allowed = {
+        "tasks",
+        "ledger",
+        "knowledge_stats",
+        "signature_stats",
+        "lessons",
+        "approvals",
+        "vetoes",
+        "audit_log",
+    }
+    if table not in allowed:
+        raise ValueError(f"unknown table {table!r}")
+    sql = f"SELECT * FROM {table}"
+    if where:
+        sql += f" WHERE {where}"
+    if order_by:
+        sql += f" ORDER BY {order_by}"
+    return [_row_to_dict(row) for row in conn.execute(sql, tuple(params))]
+
+
+def _fetch_one(
+    conn: sqlite3.Connection,
+    table: str,
+    where: str,
+    params: Sequence[object] = (),
+) -> dict[str, object] | None:
+    """Fetch a single row from an allowlisted table as a plain dict."""
+    rows = _fetch_all(conn, table, where, params, order_by="id DESC")
+    return rows[0] if rows else None
